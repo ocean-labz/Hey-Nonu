@@ -1,0 +1,36 @@
+# ─── IDE and build logs ─────────────────────────────────────────────────────
+*.log
+build_output*.txt
+compile_output*.txt
+
+# ─── Local serial-monitor captures and temporary debug text ──────────────────
+*-log.txt
+*-test.txt
+*-test-*.txt
+serial-*.txt
+capture-*.txt
+mic-*.txt
+speaker-*.txt
+boot-log.txt
+display-timing-log.txt
+listen-test-2.txt
+listen-test-log.txt
+mic-level-log.txt
+mic-probe-log.txt
+speaker-test-log.txt
+speech-test-log.txt
+voice-turn-log.txt
+
+# ─── IDE and OS metadata ────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.code-workspace
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Local environment / secrets (never commit credentials) ─────────────────
+.env
+.env.*
+secrets.h

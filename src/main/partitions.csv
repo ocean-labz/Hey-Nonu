@@ -1,0 +1,19 @@
+# Name,   Type, SubType,  Offset,   Size,    Flags
+# Note: esptool will auto-expand the last partition to fill remaining flash.
+#
+# App slots enlarged 0x180000 (1.5 MB) → 0x300000 (3 MB) each: the Groq voice
+# pipeline additions pushed the image to 1,576,032 B, just past the old
+# 1.5 MB factory slot, leaving the board with no bootable app partition.
+# Layout requires a 16 MB flash module: the last partition now ends at
+# 0x970000 (~9.8 MB) — well inside 16 MB.
+#
+# IMPORTANT: every partition AFTER `factory` moved to a new offset. A normal
+# IDE "Upload" rewrites the partition table along with the app, so it handles
+# the move automatically. NVS (0x9000) and phy_init (0xf000) keep their
+# offsets, so Wi-Fi credentials, pairing and device config survive.
+nvs,      data, nvs,      0x9000,   0x6000,
+phy_init, data, phy,      0xf000,   0x1000,
+factory,  app,  factory,  0x10000,  0x300000,
+ota_0,    app,  ota_0,    0x310000, 0x300000,
+ota_1,    app,  ota_1,    0x610000, 0x300000,
+spiffs,   data, spiffs,   0x910000, 0x60000,
