@@ -9,13 +9,13 @@
 | Component | Part | Interface | Notes |
 |-----------|------|-----------|-------|
 | MCU | ESP32‑S3 | — | Dual‑core, Wi‑Fi + BLE, PSRAM recommended |
-| Microphone | INMP441 | I²S (RX) | 24‑bit digital MEMS mic |
-| Speaker Amp | MAX98357A | I²S (TX) | 3W Class‑D, drives 4–8Ω speaker |
+| Microphone | INMP441 | I²S  | 24‑bit digital MEMS mic |
+| Speaker Amp | MAX98357A | I²S  | 3W Class‑D, drives 4–8Ω speaker |
 | Display | 1.8" SPI TFT (ST7735) | SPI | 128×160, 16‑bit colour |
 | Storage | microSD card | SD_MMC 1‑bit | FAT32 recommended |
 | LED | WS2812B (onboard) | GPIO (timing‑critical) | Status indicator |
 | Speaker | 4–8Ω, ≤3W | — | External, wired to SPK+/SPK‑ |
-| (Optional) Camera | OV2640/OV3660/OV5640 | Parallel | Available on board; **out of scope for v1** |
+| (Optional) Camera | OV2640/OV3660/OV5640 | Parallel | Available on board; |
 
 ---
 
@@ -45,6 +45,8 @@ Source: `tools/pin_configuration/pins_ai_explorer_s3.h` from the OceanLabz board
 | `SPEAKER_BCLK` | 48 | BCLK |
 | `SPEAKER_DIN` | 47 | DIN |
 | `I2S_SPEAKER_PORT` | 1 | I²S peripheral 1 |
+
+> MAX98357A wiring: VDD → 5V , GND → GND.
 
 ### 2.4 SD_MMC Card (1‑bit mode)
 | Signal | GPIO |
@@ -113,35 +115,10 @@ ESP32-S3 (AI Explorer S3)
 
 ---
 
-## 5. Reuse Map (existing examples → firmware modules)
-
-| Existing example | What it proves | Reused in firmware module |
-|------------------|----------------|---------------------------|
-| `tools/pin_configuration/pins_ai_explorer_s3.h` | Authoritative pin map | `config/pins.h` (verbatim) |
-| `examples/02-display/02_tft_graphics/02_tft_graphics.ino` | ST7735 init, GFX primitives, centred text | `DisplayManager` driver init + UI helpers |
-| `examples/04-storage/01_sdmmc_card_test/01_sdmmc_card_test.ino` | SD_MMC 1‑bit mount, card info, file R/W | `SDManager` mount + info + file ops |
-| `examples/06-advanced/01_mp3_player/01_mp3_player.ino` (+ `minimp3.h`) | MP3/WAV decode → I²S, playlist scan, FreeRTOS task, static scratch buffer | `AudioManager` decode + I²S + playlist |
-| `examples/03-audio/01_mic_recorder/01_mic_recorder.ino` | INMP441 I²S RX, 32→16‑bit scaling, DC removal | `SpeechManager` capture layer |
-| External ESP32 voice-assistant reference (`chat_local_whisper_tts.ino`, class `LocalWhisperASRChat`) | VAD, WAV header build, silence detect, STT HTTP upload, TTS download+play | `SpeechManager` VAD + STT/TTS orchestration |
-| External ESP32 voice-assistant reference (`ArduinoGPTChat`) | LLM HTTP integration, conversation memory | `WebApiClient` LLM helper (cloud path) |
-| External ESP32 voice-assistant reference (`server.py`) | Flask `/asr` (faster‑whisper) + `/tts` (pyttsx3) | `ai-bridge/server.py` (outside this repository) |
-
-### Key proven facts to preserve
-- **minimp3 scratch buffer must be `static`** (off‑stack) so the playback task can use an 8 KB stack. The vendored `minimp3.h` is already patched this way.
-- **Wi‑Fi TX power reduced** (`WIFI_POWER_2dBm`) during audio upload reduces brownout resets — keep this for network‑heavy audio operations.
-- **INMP441 is 24‑bit**; read 32‑bit frames, shift `>>8` to get 16‑bit PCM, subtract DC offset.
-- **TFT and OLED share pins** — use TFT only.
-
----
-
-## 6. Power Considerations
+## 5. Power Considerations
 - INMP441 is **3.3V only** — never 5V.
 - Speaker amp can draw peaks; ensure adequate 5V supply to the board. Reduced Wi‑Fi TX power during audio upload mitigates brownouts (proven in the reference voice-assistant example).
 - Backlight (`TFT_BL=42`) is active‑HIGH; drive via `DisplayManager` for brightness control (PWM via `ledc`).
 
 ---
 
-## 7. Related Documents
-- [`FIRMWARE_DESIGN.md`](FIRMWARE_DESIGN.md) — how these pins are used by managers
-- [`../README.md`](../README.md) — build, configuration and provisioning
-- [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) — third-party and adapted components
